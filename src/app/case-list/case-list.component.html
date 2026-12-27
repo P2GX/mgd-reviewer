@@ -22,13 +22,13 @@
 
 @if (overview().cases.length) {
     @if (selected(); as c) {
-        <div class="filters">
-            <button type="button" (click)="selectedId.set('')">All cases</button>
+        <nav class="filters case-nav" aria-label="Case navigation">
+            <button type="button" class="back" (click)="selectedId.set('')">← Back to case list</button>
             <button type="button" [disabled]="position() <= 0" (click)="step(-1)">Previous</button>
             <span>Case {{ position() + 1 }} of {{ shown().length }} · {{ curated() }} of {{ overview().cases.length }} curated</span>
             <button type="button" [disabled]="position() >= shown().length - 1" (click)="step(1)">Next</button>
             <button type="button" (click)="nextUncurated()">Next uncurated</button>
-        </div>
+        </nav>
         @for (id of [c.id]; track id) {
             <app-case-view [case]="c" [curation]="current()!" [editable]="curationReady()"
                 (changed)="change(c, $event)" (newFile)="newCuration()"

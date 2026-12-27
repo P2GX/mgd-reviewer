@@ -99,27 +99,18 @@
 
     <section class="card">
         <h3>Review</h3>
-        <label class="text">Paper decision
-            <select #decision (change)="changed.emit({ paperDecision: decision.value })">
-                <option value="" [selected]="!curation().paperDecision">–</option>
-                @for (value of choices(['keep', 'reject', 'unsure'], curation().paperDecision); track value) {
-                    <option [value]="value" [selected]="curation().paperDecision === value">{{ value }}</option>
-                }
-            </select>
-        </label>
-        <label class="text">Pedigree description
-            <select #pedigree (change)="changed.emit({ pedigreeDescription: pedigree.value })">
-                <option value="" [selected]="!curation().pedigreeDescription">–</option>
-                @for (value of choices(['match', 'mismatch', 'not available'], curation().pedigreeDescription); track value) {
-                    <option [value]="value" [selected]="curation().pedigreeDescription === value">{{ value }}</option>
-                }
-            </select>
-        </label>
+        <div class="question" role="radiogroup" aria-label="Paper decision">
+            <span>Paper decision</span>
+            @for (value of choices(['keep', 'reject', 'unsure'], curation().paperDecision); track value) {
+                <label class="tile">
+                    <input type="radio" name="paper-decision" [value]="value"
+                        [checked]="curation().paperDecision === value"
+                        (change)="changed.emit({ paperDecision: value })" />{{ value }}
+                </label>
+            }
+        </div>
         <label class="text">Notes
             <textarea #notes rows="3" [value]="curation().notes" (input)="changed.emit({ notes: notes.value })"></textarea>
-        </label>
-        <label class="text">Decision check
-            <input #check [value]="curation().decisionCheck" (input)="changed.emit({ decisionCheck: check.value })" />
         </label>
     </section>
 </fieldset>

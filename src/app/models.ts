@@ -61,9 +61,7 @@ export interface CaseCuration {
   cosegregation?: Answer;
   cosegregationComment: string;
   paperDecision: string;
-  pedigreeDescription: string;
   notes: string;
-  decisionCheck: string;
   variants: VariantJudgement[];
   variantStatus: string;
   curatorOrcid: string;

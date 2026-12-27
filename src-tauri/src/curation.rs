@@ -50,11 +50,7 @@ pub struct CaseCuration {
     #[serde(default)]
     pub paper_decision: String,
     #[serde(default)]
-    pub pedigree_description: String,
-    #[serde(default)]
     pub notes: String,
-    #[serde(default)]
-    pub decision_check: String,
     /// The variants and their classification when the case was last changed
     #[serde(default)]
     pub variants: Vec<VariantJudgement>,

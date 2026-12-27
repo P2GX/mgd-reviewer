@@ -9,8 +9,8 @@ export function judgements(c: Case): VariantJudgement[] {
   })));
 }
 
-/** Columns the curator edits, by their names in cases.tsv */
-const EDITABLE = ['paper_decision', 'pedigree_description', 'notes', 'decision_check'];
+/** Columns of cases.tsv not copied as they are: those the curator edits, and those not needed */
+const NOT_IMPORTED = ['paper_decision', 'notes', 'pedigree_description', 'decision_check'];
 
 /** The bibliographic columns; the phenopacket fills in if there is no TSV row */
 export function importedFields(c: Case): Record<string, string> {
@@ -19,7 +19,7 @@ export function importedFields(c: Case): Record<string, string> {
     n_diagnoses: String(c.diagnoses.length),
     diagnoses: c.diagnoses.map(d => `${d.diseaseId} ${d.diseaseLabel}`).join('; ')
   };
-  const fromTsv = Object.fromEntries(Object.entries(c.imported).filter(([key]) => !EDITABLE.includes(key)));
+  const fromTsv = Object.fromEntries(Object.entries(c.imported).filter(([key]) => !NOT_IMPORTED.includes(key)));
   return { ...fromCohort, ...fromTsv };
 }
 
@@ -32,9 +32,7 @@ export function draft(c: Case, stored: CaseCuration | undefined): CaseCuration {
     clinicalComment: '',
     cosegregationComment: '',
     paperDecision: c.imported['paper_decision'] ?? '',
-    pedigreeDescription: c.imported['pedigree_description'] ?? '',
     notes: c.imported['notes'] ?? '',
-    decisionCheck: c.imported['decision_check'] ?? '',
     variants: [],
     variantStatus: '',
     curatorOrcid: '',
