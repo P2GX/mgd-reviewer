@@ -1,0 +1,78 @@
+<div class="toolbar">
+    <button type="button" class="btn-outline-primary" (click)="chooseCohorts()">Cohorts folder</button>
+    <button type="button" class="btn-outline-primary" (click)="chooseAcmg()">ACMG file</button>
+    <button type="button" class="btn-primary" [disabled]="busy() || !cohorts()" (click)="reload()">Reload</button>
+</div>
+<p class="muted">
+    Cohorts: {{ cohorts() || 'not chosen' }}<br>
+    ACMG file: {{ acmg() || 'not chosen' }}
+</p>
+
+@if (overview().warnings.length) {
+    <details class="warnings">
+        <summary>{{ overview().warnings.length }} warnings</summary>
+        <ul>@for (warning of overview().warnings; track $index) { <li>{{ warning }}</li> }</ul>
+    </details>
+}
+
+@if (overview().cases.length) {
+    <div class="filters">
+        @for (status of statuses; track status) {
+            <button type="button" [class.active]="filter() === status" (click)="filter.set(status)">
+                {{ status }} ({{ count(status) }})
+            </button>
+        }
+        <input type="search" aria-label="Search" placeholder="Search gene, disease or PMID"
+            [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+
+    @if (selected(); as c) {
+        <section class="detail">
+            <button type="button" class="link close" (click)="selectedId.set('')">Close</button>
+            <h2>{{ c.individual }} · <button type="button" class="link" (click)="openPaper(c.pmid)">PMID {{ c.pmid }}</button></h2>
+            <p>{{ c.title }}</p>
+            <p class="muted">{{ c.sex }} · {{ c.age || 'age not given' }} · {{ c.file }}</p>
+            @for (d of c.diagnoses; track d.diseaseId) {
+                <h3>{{ d.diseaseLabel }} ({{ d.diseaseId }}) <span class="badge" [attr.data-status]="d.status">{{ d.status }}</span></h3>
+                <p class="muted">{{ d.inheritance.join(', ') }} · {{ d.supporting }} of {{ d.needed }} P/LP alleles needed</p>
+                <ul>
+                    @for (v of d.variants; track v.label) {
+                        <li>
+                            <strong>{{ v.gene }}</strong> {{ v.label }} ({{ v.alleles }} {{ v.alleles === 1 ? 'allele' : 'alleles' }}):
+                            {{ v.assessment }}
+                            @if (v.finished) { · finished }
+                            @if (v.rejection) { · rejected: {{ v.rejection }} }
+                        </li>
+                    } @empty {
+                        <li>No variant for this diagnosis</li>
+                    }
+                </ul>
+            }
+            @if (c.otherVariants.length) {
+                <p class="warning">Alleles in a gene of neither diagnosis:
+                    @for (v of c.otherVariants; track v.label) { {{ v.gene }} {{ v.label }}; }
+                </p>
+            }
+            <h3>Observed phenotypes ({{ c.phenotypes.length }})</h3>
+            <p>@for (term of c.phenotypes; track term.id; let last = $last) { {{ term.label }}@if (!last) {, } }</p>
+        </section>
+    }
+
+    <table>
+        <thead>
+            <tr><th></th><th>PMID</th><th>Individual</th><th>Genes</th><th>Diagnoses</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            @for (c of shown(); track c.id) {
+                <tr [class.selected]="c.id === selectedId()">
+                    <td><button type="button" class="link" (click)="selectedId.set(c.id)">Show</button></td>
+                    <td>{{ c.pmid }}</td>
+                    <td>{{ c.individual }}</td>
+                    <td>{{ genes(c) }}</td>
+                    <td>@for (d of c.diagnoses; track d.diseaseId) { <div>{{ d.diseaseLabel }}</div> }</td>
+                    <td><span class="badge" [attr.data-status]="c.status">{{ c.status }}</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

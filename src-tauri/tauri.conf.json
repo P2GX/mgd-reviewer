@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "mgd-reviewer",
+  "version": "0.1.0",
+  "identifier": "org.p2gx.mgd-reviewer",
+  "build": {
+    "beforeDevCommand": "npx nx serve mgd-reviewer --configuration=development  --no-cloud",
+    "devUrl": "http://localhost:1421",
+    "beforeBuildCommand": "npx nx build mgd-reviewer --configuration=production  --no-cloud",
+    "frontendDist": "../dist/mgd-reviewer/browser"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "MGD Reviewer",
+        "width": 1400,
+        "height": 950,
+        "resizable": true,
+        "fullscreen": false,
+        "devtools": true
+      }
+    ],
+    "security": {}
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

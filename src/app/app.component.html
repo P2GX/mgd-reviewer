@@ -1,0 +1,12 @@
+<div class="app-shell">
+
+  <main class="content-area">
+    <router-outlet></router-outlet>
+  </main>
+  <lib-shared-footer
+  appName="MGD Reviewer"
+  [appVersion]="appVersion()"
+  gitHubIssuesUrl="https://github.com/P2GX/mgd-reviewer/issues/new"
+  (helpRequested)="handleHelpNavigation()"
+></lib-shared-footer>
+</div>
