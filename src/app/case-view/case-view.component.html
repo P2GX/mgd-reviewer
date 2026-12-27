@@ -39,6 +39,15 @@
     }
 </section>
 
+@if (!editable()) {
+    <section class="card locked" role="alert">
+        <p><strong>The answers are locked until you choose a curation file.</strong>
+            This is the JSON file where they are saved.</p>
+        <button type="button" class="btn-primary" (click)="newFile.emit()">New curation file</button>
+        <button type="button" class="btn-outline-primary" (click)="openFile.emit()">Open curation file</button>
+    </section>
+}
+
 <fieldset [disabled]="!editable()">
     <section class="card">
         <h3>1. Clinical match: do the HPO terms match the diagnoses?</h3>

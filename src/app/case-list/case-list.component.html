@@ -29,12 +29,10 @@
             <button type="button" [disabled]="position() >= shown().length - 1" (click)="step(1)">Next</button>
             <button type="button" (click)="nextUncurated()">Next uncurated</button>
         </div>
-        @if (!curationReady()) {
-            <p class="warning">Open or create a curation file to answer the questions.</p>
-        }
         @for (id of [c.id]; track id) {
             <app-case-view [case]="c" [curation]="current()!" [editable]="curationReady()"
-                (changed)="change(c, $event)"></app-case-view>
+                (changed)="change(c, $event)" (newFile)="newCuration()"
+                (openFile)="openCuration()"></app-case-view>
         }
     } @else {
         <div class="filters">

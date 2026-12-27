@@ -11,6 +11,24 @@ fieldset {
   margin: 0;
   padding: 0;
   border: none;
+
+  &:disabled .tile {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.locked {
+  border-color: #f59e0b;
+  background: #fffbeb;
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  button + button {
+    margin-left: 0.5rem;
+  }
 }
 
 h2 {

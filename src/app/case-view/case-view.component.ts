@@ -16,6 +16,8 @@ export class CaseViewComponent {
   /** False until a curation file is chosen, since answers would be lost */
   readonly editable = input.required<boolean>();
   readonly changed = output<Partial<CaseCuration>>();
+  readonly newFile = output<void>();
+  readonly openFile = output<void>();
 
   readonly answers: Answer[] = ['Yes', 'No', 'Insufficient information'];
   readonly variantsChanged = computed(() =>
