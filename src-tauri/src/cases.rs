@@ -46,7 +46,11 @@ pub struct Case {
     /// Alleles in a gene that belongs to none of the diagnoses
     pub other_variants: Vec<Variant>,
     pub phenotypes: Vec<Term>,
+    /// Terms reported as absent
+    pub excluded: Vec<Term>,
     pub status: Status,
+    /// The row of cases.tsv for this case, if there is one
+    pub imported: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -252,12 +256,17 @@ fn case(cohort: &Value, row: &Value, acmg: &Value, file: &str) -> Case {
     } else {
         Status::ToCurate
     };
-    let phenotypes = list(&cohort["hpoHeaders"])
-        .iter()
-        .zip(list(&row["hpoData"]))
-        .filter(|(_, value)| !matches!(value["type"].as_str(), Some("Na" | "Excluded") | None))
-        .map(|(term, _)| Term { id: text(&term["hpoId"]), label: text(&term["hpoLabel"]) })
-        .collect();
+    // other types, such as an age of onset, also mean that the term was observed
+    let terms = |wanted: fn(&str) -> bool| -> Vec<Term> {
+        list(&cohort["hpoHeaders"])
+            .iter()
+            .zip(list(&row["hpoData"]))
+            .filter(|(_, value)| value["type"].as_str().is_some_and(wanted))
+            .map(|(term, _)| Term { id: text(&term["hpoId"]), label: text(&term["hpoLabel"]) })
+            .collect()
+    };
+    let phenotypes = terms(|t| t != "Na" && t != "Excluded");
+    let excluded = terms(|t| t == "Excluded");
 
     Case {
         id: case_id(&pmid, &individual),
@@ -274,7 +283,9 @@ fn case(cohort: &Value, row: &Value, acmg: &Value, file: &str) -> Case {
             .collect(),
         diagnoses,
         phenotypes,
+        excluded,
         status,
+        imported: BTreeMap::new(),
     }
 }
 
@@ -283,7 +294,7 @@ fn read_json(path: &Path) -> Result<Value, String> {
     serde_json::from_str(&content).map_err(|e| e.to_string())
 }
 
-pub fn load(cohorts: &str, acmg: Option<&str>) -> Result<Overview, String> {
+pub fn load(cohorts: &str, acmg: Option<&str>, tsv: Option<&str>) -> Result<Overview, String> {
     let acmg = match acmg {
         Some(path) => {
             let value = read_json(Path::new(path)).map_err(|e| format!("{path}: {e}"))?;
@@ -326,6 +337,16 @@ pub fn load(cohorts: &str, acmg: Option<&str>) -> Result<Overview, String> {
                 None => {
                     found.insert(case.id.clone(), case);
                 }
+            }
+        }
+    }
+    if let Some(path) = tsv {
+        let content = fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        for (id, row) in crate::tsv::parse(&content)? {
+            // the same normalisation as for the cohort files
+            match found.get_mut(&case_id(&id, "")) {
+                Some(case) => case.imported = row,
+                None => overview.warnings.push(format!("{id} is in the TSV file but in no cohort file")),
             }
         }
     }
@@ -414,7 +435,8 @@ mod tests {
     fn reads_real_files() {
         let cohorts = std::env::var("MGD_COHORTS").unwrap();
         let acmg = std::env::var("ACMG_FILE").ok();
-        let overview = load(&cohorts, acmg.as_deref()).unwrap();
+        let overview = load(&cohorts, acmg.as_deref(), std::env::var("CASES_TSV").ok().as_deref()).unwrap();
+        println!("with TSV row {}", overview.cases.iter().filter(|c| !c.imported.is_empty()).count());
         let count = |status| overview.cases.iter().filter(|c| c.status == status).count();
         println!(
             "{} cases: {} P/LP, {} to curate, {} not P/LP",

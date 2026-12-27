@@ -1,0 +1,116 @@
+<section class="card">
+    <h2>{{ case().individual }} ·
+        <button type="button" class="link" (click)="openPaper()">PMID {{ case().pmid }}</button></h2>
+    <p>{{ case().title }}</p>
+    <p class="muted">
+        {{ curation().imported['first_author'] }} · {{ curation().imported['journal'] }}
+        {{ curation().imported['year'] }} · {{ case().sex }} · {{ case().age || 'age not given' }} · {{ case().file }}
+    </p>
+    @if (curation().imported['failed_checks']; as failed) {
+        <p class="warning">Failed checks in the TSV file: {{ failed }}</p>
+    }
+    @if (variantsChanged()) {
+        <p class="warning">The variants or their classification have changed since you curated this case.
+            Change any answer to record the new state.</p>
+    }
+</section>
+
+<section class="card">
+    <h3>Variants <span class="badge" [attr.data-status]="case().status">{{ case().status }}</span></h3>
+    @for (d of case().diagnoses; track d.diseaseId) {
+        <h4><button type="button" class="link" (click)="openOmim(d.diseaseId)">{{ d.diseaseLabel }} ({{ d.diseaseId }})</button></h4>
+        <p class="muted">{{ d.inheritance.join(', ') }} · {{ d.supporting }} P/LP alleles, {{ d.needed }} needed</p>
+        <ul>
+            @for (v of d.variants; track v.label) {
+                <li>
+                    <strong>{{ v.gene }}</strong> {{ v.label }} ({{ v.alleles }} {{ v.alleles === 1 ? 'allele' : 'alleles' }}):
+                    <strong>{{ v.assessment }}</strong>
+                    @if (v.rejection) { · rejected: {{ v.rejection }} }
+                </li>
+            } @empty {
+                <li class="warning">No variant for this diagnosis</li>
+            }
+        </ul>
+    }
+    @if (case().otherVariants.length) {
+        <p class="warning">Alleles in a gene of neither diagnosis:
+            @for (v of case().otherVariants; track v.label) { {{ v.gene }} {{ v.label }}; }
+        </p>
+    }
+</section>
+
+<fieldset [disabled]="!editable()">
+    <section class="card">
+        <h3>1. Clinical match: do the HPO terms match the diagnoses?</h3>
+        <h4>Observed ({{ case().phenotypes.length }})</h4>
+        <ul class="terms">
+            @for (term of case().phenotypes; track term.id) { <li>{{ term.label }}</li> }
+            @empty { <li class="warning">No observed phenotype</li> }
+        </ul>
+        @if (case().excluded.length) {
+            <h4>Excluded ({{ case().excluded.length }})</h4>
+            <ul class="terms excluded">
+                @for (term of case().excluded; track term.id) { <li>{{ term.label }}</li> }
+            </ul>
+        }
+        @for (d of case().diagnoses; track d.diseaseId) {
+            <div class="question" role="radiogroup" [attr.aria-label]="'Clinical match for ' + d.diseaseLabel">
+                <span>{{ d.diseaseLabel }}</span>
+                @for (answer of answers; track answer) {
+                    <label class="tile">
+                        <input type="radio" [name]="'clinical-' + d.diseaseId" [value]="answer"
+                            [checked]="curation().clinicalMatch[d.diseaseId] === answer"
+                            (change)="answerClinical(d.diseaseId, answer)" />{{ answer }}
+                    </label>
+                }
+            </div>
+        }
+        <label class="text">Comment
+            <textarea #clinical rows="2" [value]="curation().clinicalComment"
+                (input)="changed.emit({ clinicalComment: clinical.value })"></textarea>
+        </label>
+    </section>
+
+    <section class="card">
+        <h3>2. Cosegregation: do family structure and segregation of the variants fit?</h3>
+        <div class="question" role="radiogroup" aria-label="Cosegregation">
+            @for (answer of answers; track answer) {
+                <label class="tile">
+                    <input type="radio" name="cosegregation" [value]="answer"
+                        [checked]="curation().cosegregation === answer"
+                        (change)="changed.emit({ cosegregation: answer })" />{{ answer }}
+                </label>
+            }
+        </div>
+        <label class="text">Comment
+            <textarea #segregation rows="2" [value]="curation().cosegregationComment"
+                (input)="changed.emit({ cosegregationComment: segregation.value })"></textarea>
+        </label>
+    </section>
+
+    <section class="card">
+        <h3>Review</h3>
+        <label class="text">Paper decision
+            <select #decision (change)="changed.emit({ paperDecision: decision.value })">
+                <option value="" [selected]="!curation().paperDecision">–</option>
+                @for (value of choices(['keep', 'reject', 'unsure'], curation().paperDecision); track value) {
+                    <option [value]="value" [selected]="curation().paperDecision === value">{{ value }}</option>
+                }
+            </select>
+        </label>
+        <label class="text">Pedigree description
+            <select #pedigree (change)="changed.emit({ pedigreeDescription: pedigree.value })">
+                <option value="" [selected]="!curation().pedigreeDescription">–</option>
+                @for (value of choices(['match', 'mismatch', 'not available'], curation().pedigreeDescription); track value) {
+                    <option [value]="value" [selected]="curation().pedigreeDescription === value">{{ value }}</option>
+                }
+            </select>
+        </label>
+        <label class="text">Notes
+            <textarea #notes rows="3" [value]="curation().notes" (input)="changed.emit({ notes: notes.value })"></textarea>
+        </label>
+        <label class="text">Decision check
+            <input #check [value]="curation().decisionCheck" (input)="changed.emit({ decisionCheck: check.value })" />
+        </label>
+    </section>
+</fieldset>

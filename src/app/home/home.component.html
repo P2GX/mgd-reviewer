@@ -10,6 +10,9 @@
             <p class="home-header__subtitle">Review of cases with multiple genetic diagnoses</p>
         </div>
 
+        <div class="home-header__orcid">
+            <button type="button" class="orcid-btn" (click)="setOrcid()">{{ orcid() || 'Set ORCID' }}</button>
+        </div>
     </div>
 
     <app-case-list></app-case-list>

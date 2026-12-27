@@ -32,10 +32,45 @@ export interface Case {
   diagnoses: Diagnosis[];
   otherVariants: Variant[];
   phenotypes: { id: string; label: string }[];
+  excluded: { id: string; label: string }[];
   status: Status;
+  imported: Record<string, string>;
 }
 
 export interface Overview {
   cases: Case[];
   warnings: string[];
+}
+
+/** Matches src-tauri/src/curation.rs */
+export type Answer = 'Yes' | 'No' | 'Insufficient information';
+
+export interface VariantJudgement {
+  diseaseId: string;
+  diseaseLabel: string;
+  gene: string;
+  variant: string;
+  alleles: number;
+  assessment: string;
+}
+
+export interface CaseCuration {
+  imported: Record<string, string>;
+  clinicalMatch: Record<string, Answer>;
+  clinicalComment: string;
+  cosegregation?: Answer;
+  cosegregationComment: string;
+  paperDecision: string;
+  pedigreeDescription: string;
+  notes: string;
+  decisionCheck: string;
+  variants: VariantJudgement[];
+  variantStatus: string;
+  curatorOrcid: string;
+  date: string;
+}
+
+export interface CurationFile {
+  schemaVersion: string;
+  cases: Record<string, CaseCuration>;
 }
