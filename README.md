@@ -24,13 +24,8 @@ Download the installer for your system from the
 [latest release](https://github.com/P2GX/mgd-reviewer/releases/latest):
 `.dmg` for macOS (Apple silicon), `.exe` for Windows, `.deb` or `.rpm` for Linux.
 
-The installers are not signed with a developer certificate, so your system warns
-you the first time.
-
-- **macOS:** open the app once, then go to System Settings → Privacy & Security
-  and choose **Open Anyway**. If macOS says the app is damaged, run
-  `xattr -cr /Applications/mgd-reviewer.app` in a terminal.
-- **Windows:** in the SmartScreen window, choose **More info** → **Run anyway**.
+The macOS app is signed and notarized. The Windows installer is not signed: in the
+SmartScreen window, choose **More info** → **Run anyway**.
 
 ## Development
 
