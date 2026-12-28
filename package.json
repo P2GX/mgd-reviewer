@@ -1,6 +1,6 @@
 {
   "name": "mgd-reviewer",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "scripts": {
     "ng": "ng",
     "start": "nx serve mgd-reviewer --port 1420",

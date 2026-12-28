@@ -1,6 +1,6 @@
 [package]
 name = "mgd-reviewer"
-version = "0.2.2"
+version = "0.2.3"
 description = "Review multiple genetic diagnosis cases"
 authors = ["Peter N Robinson"]
 edition = "2021"
