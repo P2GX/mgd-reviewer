@@ -1,7 +1,7 @@
 name: Build installers
 
-# Push a tag such as v0.2.2 to create a draft release with installers for
-# macOS, Windows and Linux. Publish the draft on the GitHub releases page.
+# Push a tag such as v0.2.2 to release installers for macOS, Windows and Linux.
+# The release stays a draft until all three have been built, then it is published.
 on:
   push:
     tags:
@@ -76,3 +76,14 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: -- --locked
+
+  publish:
+    name: Publish the release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the draft
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

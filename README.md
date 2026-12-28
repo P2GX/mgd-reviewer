@@ -44,5 +44,5 @@ git push --follow-tags
 ```
 
 This raises the version number and pushes a tag. GitHub Actions then builds the
-installers and attaches them to a draft release, which you publish on the
-releases page.
+installers and publishes the release once all of them have been built. If a build
+fails, the release stays a draft.
