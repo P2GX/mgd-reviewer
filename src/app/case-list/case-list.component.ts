@@ -1,16 +1,20 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { dirname, join } from '@tauri-apps/api/path';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { NotificationService } from 'ng-hpo-uikit';
 import { CaseViewComponent } from '../case-view/case-view.component';
 import { draft, importedFields, isComplete, judgements } from '../curation';
-import { Case, CaseCuration, CurationFile, Overview, Status } from '../models';
+import { Case, CaseCuration, CurationFile, Overview, Settings, Status } from '../models';
 
-const COHORTS_KEY = 'mgd-reviewer.cohorts';
-const ACMG_KEY = 'mgd-reviewer.acmg';
-const TSV_KEY = 'mgd-reviewer.tsv';
-const CURATION_KEY = 'mgd-reviewer.curation';
+/** Where the locations were kept before there was a settings file */
+const OLD_KEYS: Settings = {
+  cohorts: 'mgd-reviewer.cohorts',
+  acmg: 'mgd-reviewer.acmg',
+  tsv: 'mgd-reviewer.tsv',
+  curation: 'mgd-reviewer.curation'
+};
 const ORCID_KEY = 'mgd-reviewer.orcid';
 const JSON_FILES = [{ name: 'JSON', extensions: ['json'] }];
 
@@ -26,15 +30,18 @@ export class CaseListComponent implements OnInit {
   private notificationService = inject(NotificationService);
 
   readonly statuses: (Status | 'all')[] = ['all', 'P/LP', 'to curate', 'not P/LP'];
-  readonly cohorts = signal(localStorage.getItem(COHORTS_KEY) ?? '');
-  readonly acmg = signal(localStorage.getItem(ACMG_KEY) ?? '');
+  readonly cohorts = signal('');
+  readonly acmg = signal('');
   readonly overview = signal<Overview>({ cases: [], warnings: [] });
   readonly filter = signal<Status | 'all'>('all');
   readonly search = signal('');
   readonly selectedId = signal('');
   readonly busy = signal(false);
-  readonly tsv = signal(localStorage.getItem(TSV_KEY) ?? '');
-  readonly curationPath = signal(localStorage.getItem(CURATION_KEY) ?? '');
+  readonly tsv = signal('');
+  /** The curation file last opened successfully */
+  readonly curationPath = signal('');
+  /** Which of the chosen locations are not there */
+  readonly missing = signal<(keyof Settings)[]>([]);
   readonly curations = signal<Record<string, CaseCuration>>({});
   /** The saved file was read, so writing to it is safe */
   readonly curationReady = signal(false);
@@ -55,10 +62,59 @@ export class CaseListComponent implements OnInit {
     return c ? draft(c, this.curations()[c.id]) : undefined;
   });
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     if (!isTauri()) return;
-    if (this.cohorts()) this.reload();
-    if (this.curationPath()) this.load('open_curation', this.curationPath());
+    await this.restore();
+    const missing = this.missing();
+    // without one of its input files, the cases would be shown incompletely
+    if (this.cohorts() && !missing.some(name => name !== 'curation')) this.reload();
+    // a missing curation file would be opened as an empty one
+    if (this.curationPath() && !missing.includes('curation')) {
+      this.load('open_curation', this.curationPath());
+    }
+  }
+
+  /** The locations used last time */
+  private async restore(): Promise<void> {
+    try {
+      const stored = await invoke<Settings | null>('load_settings');
+      const settings = stored ?? this.oldSettings();
+      this.cohorts.set(settings.cohorts);
+      this.acmg.set(settings.acmg);
+      this.tsv.set(settings.tsv);
+      this.curationPath.set(settings.curation);
+      if (!stored) await this.saveSettings();
+      await this.checkPaths();
+    } catch (error: unknown) {
+      this.notificationService.showError(String(error));
+    }
+  }
+
+  private oldSettings(): Settings {
+    const read = (key: string): string => localStorage.getItem(key) ?? '';
+    return {
+      cohorts: read(OLD_KEYS.cohorts),
+      acmg: read(OLD_KEYS.acmg),
+      tsv: read(OLD_KEYS.tsv),
+      curation: read(OLD_KEYS.curation)
+    };
+  }
+
+  private settings(): Settings {
+    return { cohorts: this.cohorts(), acmg: this.acmg(), tsv: this.tsv(), curation: this.curationPath() };
+  }
+
+  private async saveSettings(): Promise<void> {
+    try {
+      await invoke('save_settings', { settings: this.settings() });
+      await this.checkPaths();
+    } catch (error: unknown) {
+      this.notificationService.showError(String(error));
+    }
+  }
+
+  private async checkPaths(): Promise<void> {
+    this.missing.set(await invoke<(keyof Settings)[]>('missing_paths', { settings: this.settings() }));
   }
 
   complete(c: Case): boolean {
@@ -66,32 +122,35 @@ export class CaseListComponent implements OnInit {
   }
 
   async chooseTsv(): Promise<void> {
-    const path = await open({ filters: [{ name: 'TSV', extensions: ['tsv'] }] });
+    const path = await open({ filters: [{ name: 'TSV', extensions: ['tsv'] }], defaultPath: this.tsv() || undefined });
     if (!path) return;
     this.tsv.set(path);
-    localStorage.setItem(TSV_KEY, path);
+    await this.saveSettings();
     if (this.cohorts()) await this.reload();
   }
 
   async openCuration(): Promise<void> {
-    const path = await open({ filters: JSON_FILES });
+    const path = await open({ filters: JSON_FILES, defaultPath: this.curationPath() || undefined });
     if (path) await this.load('open_curation', path);
   }
 
   async newCuration(): Promise<void> {
-    const path = await save({ filters: JSON_FILES, defaultPath: 'case-curation.json' });
+    // next to the last curation file, but not proposing to replace it
+    const last = this.curationPath();
+    const defaultPath = last ? await join(await dirname(last), 'case-curation.json') : 'case-curation.json';
+    const path = await save({ filters: JSON_FILES, defaultPath });
     if (path) await this.load('new_curation', path);
   }
 
   private async load(command: string, path: string): Promise<void> {
     this.curationReady.set(false);
     this.curations.set({});
-    this.curationPath.set(path);
     try {
       const file = await invoke<CurationFile>(command, { path });
       this.curations.set(file.cases);
+      this.curationPath.set(path);
       this.curationReady.set(true);
-      localStorage.setItem(CURATION_KEY, path);
+      await this.saveSettings();
     } catch (error: unknown) {
       this.notificationService.showError(String(error));
     }
@@ -143,18 +202,20 @@ export class CaseListComponent implements OnInit {
   }
 
   async chooseCohorts(): Promise<void> {
-    const path = await open({ directory: true, title: 'Folder with the cohort files' });
+    const path = await open(
+      { directory: true, title: 'Folder with the cohort files', defaultPath: this.cohorts() || undefined });
     if (!path) return;
     this.cohorts.set(path);
-    localStorage.setItem(COHORTS_KEY, path);
+    await this.saveSettings();
     await this.reload();
   }
 
   async chooseAcmg(): Promise<void> {
-    const path = await open({ filters: [{ name: 'ACMG Curator file', extensions: ['json'] }] });
+    const path = await open(
+      { filters: [{ name: 'ACMG Curator file', extensions: ['json'] }], defaultPath: this.acmg() || undefined });
     if (!path) return;
     this.acmg.set(path);
-    localStorage.setItem(ACMG_KEY, path);
+    await this.saveSettings();
     if (this.cohorts()) await this.reload();
   }
 
@@ -162,6 +223,7 @@ export class CaseListComponent implements OnInit {
   async reload(): Promise<void> {
     this.busy.set(true);
     try {
+      await this.checkPaths();
       this.overview.set(await invoke<Overview>('load_cases',
         { cohorts: this.cohorts(), acmg: this.acmg() || null, tsv: this.tsv() || null }));
     } catch (error: unknown) {

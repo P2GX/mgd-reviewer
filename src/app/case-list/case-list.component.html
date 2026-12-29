@@ -7,11 +7,22 @@
     <button type="button" class="btn-outline-primary" (click)="newCuration()">New curation</button>
 </div>
 <p class="muted">
-    Cohorts: {{ cohorts() || 'not chosen' }}<br>
-    ACMG file: {{ acmg() || 'not chosen' }}<br>
-    TSV file: {{ tsv() || 'not chosen' }}<br>
-    Curation file: {{ curationReady() ? curationPath() + ' (saved as you type)' : 'not chosen' }}
+    Cohorts: {{ cohorts() || 'not chosen' }}{{ missing().includes('cohorts') ? ' (not found)' : '' }}<br>
+    ACMG file: {{ acmg() || 'not chosen' }}{{ missing().includes('acmg') ? ' (not found)' : '' }}<br>
+    TSV file: {{ tsv() || 'not chosen' }}{{ missing().includes('tsv') ? ' (not found)' : '' }}<br>
+    Curation file:
+    @if (curationReady()) {
+        {{ curationPath() }} (saved as you type)
+    } @else if (missing().includes('curation')) {
+        {{ curationPath() }} (not found)
+    } @else {
+        not chosen
+    }
 </p>
+@if (missing().length) {
+    <p role="alert">Some files from last time were not found. Choose them again, or reconnect the drive
+        they are on, then press Reload or Open curation.</p>
+}
 
 @if (overview().warnings.length) {
     <details class="warnings">

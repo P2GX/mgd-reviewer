@@ -68,6 +68,14 @@ export interface CaseCuration {
   date: string;
 }
 
+/** Matches src-tauri/src/settings.rs */
+export interface Settings {
+  cohorts: string;
+  acmg: string;
+  tsv: string;
+  curation: string;
+}
+
 export interface CurationFile {
   schemaVersion: string;
   cases: Record<string, CaseCuration>;

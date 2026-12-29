@@ -1,6 +1,6 @@
 {
   "name": "mgd-reviewer",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "scripts": {
     "ng": "ng",
     "start": "nx serve mgd-reviewer --port 1420",
@@ -45,12 +45,12 @@
     "zone.js": "0.16.1"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^22.0.2",
     "@angular-devkit/core": "^22.0.2",
     "@angular-devkit/schematics": "^22.0.2",
     "@angular-eslint/eslint-plugin": "^21.4.0",
     "@angular-eslint/eslint-plugin-template": "^21.3.1",
     "@angular-eslint/template-parser": "21.3.1",
+    "@angular/build": "^22.0.2",
     "@angular/cli": "^22.0.2",
     "@angular/compiler-cli": "^22.0.2",
     "@eslint/js": "^9.39.2",

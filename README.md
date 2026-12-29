@@ -6,7 +6,9 @@ diagnoses.
 The cases are read from a folder of phenopacket cohort files, and the
 classification of their variants from the file saved by
 [acmg-curator](https://github.com/P2GX/acmg-curator). Both are never changed. Press
-**Reload** after adding or changing data. Further columns about each case are
+**Reload** after adding or changing data. The app remembers where these files and
+the curation file are, in `settings.json` in its configuration folder (on macOS
+`~/Library/Application Support/org.p2gx.mgd-reviewer/`). Further columns about each case are
 read from an optional TSV file with a `case_id` column.
 
 For each case you record whether the HPO terms match each diagnosis, whether
